@@ -200,22 +200,20 @@ d_translate u_d_translate (
 );
 
 d_paddr_check u_d_paddr_check (
-    .clk         (clk),
+    .privilege (eff_privilege),
+    .pmpaddr0  (pmpaddr0),
+    .pmpaddr1  (pmpaddr1),
+    .pmpaddr2  (pmpaddr2),
+    .pmpaddr3  (pmpaddr3),
+    .pmpcfg0   (pmpcfg0),
 
-    .privilege   (eff_privilege),
-    .pmpaddr0    (pmpaddr0),
-    .pmpaddr1    (pmpaddr1),
-    .pmpaddr2    (pmpaddr2),
-    .pmpaddr3    (pmpaddr3),
-    .pmpcfg0     (pmpcfg0),
-
-    .op          (s1_op[0]),
-    .tp_fill     (s1_tp_fill),
-    .paddr       (s1_paddr),
-    .s1_op       (_s1_op),
-    .s1_tp_fill  (_s1_tp_fill),
-    .s1_a_fault  (s1_a_fault),
-    .s1_cache    (s1_cache)
+    .op        (s1_op[0]),
+    .tp_fill   (s1_tp_fill),
+    .paddr     (s1_paddr),
+    .s1_op     (_s1_op),
+    .s1_tp_fill(_s1_tp_fill),
+    .s1_a_fault(s1_a_fault),
+    .s1_cache  (s1_cache)
 );
 
 reg d_cache_src_switch;
@@ -250,14 +248,15 @@ always @(posedge clk) begin
 end
 
 // #region 状态机
-reg [1:0] nxt_status;
+reg [2:0] nxt_status;
 
-localparam IDLE    = 2'h0; // 处理普通读写和不缓存读写
-localparam WAIT1   = 2'h1; // 填表
-localparam WAIT2   = 2'h2; // 填表
-localparam FLUSH   = 2'h3; // sfence
+localparam IDLE    = 3'h0; // 处理普通读写和不缓存读写
+localparam WAIT1   = 3'h1; // 填表
+localparam WAIT2   = 3'h2; // 填表
+localparam RECOV   = 3'h3;
+localparam FLUSH   = 3'h4; // sfence
 
-reg [1:0] status;
+reg [2:0] status;
 always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
         status <= IDLE;
@@ -272,7 +271,7 @@ end
 always @(*) begin
     d_core_request_busy    = d_cache_request_busy;
     d_core_respond_valid   = 1'h0;
-    d_core_respond_flush   = d_cache_respond_flush;
+    d_core_respond_flush   = 1'h0;
     d_core_respond_a_fault = s2_a_fault;
     d_core_respond_p_fault = s2_p_fault;
     d_core_respond_data    = d_cache_respond_data;
@@ -289,6 +288,7 @@ always @(*) begin
     nxt_status             = IDLE;
     case (status)
         IDLE: begin
+            d_core_respond_flush = d_cache_respond_flush;
             if (d_core_request_valid) begin
                 if (s2_sfence) begin
                     // d_cache_valid = 0
@@ -299,7 +299,6 @@ always @(*) begin
                     // valid = 0, flush = 1
                     // 下一拍开始请求 d_cache
                     nxt_status = WAIT1;
-                    d_core_request_busy = 1'h1;
                     d_core_respond_flush = 1'h1;
                     d_cache_src_switch = 1'h1;
                     s_wait = 1'h1;
@@ -345,7 +344,8 @@ always @(*) begin
             else begin
                 d_cache_request_valid = 1'h1;
                 if (d_cache_respond_valid) begin
-                    nxt_status = IDLE;
+                    t_set = 1'h1;
+                    nxt_status = RECOV;
                     d_cache_src_switch = 1'h1;
                     if (s2_fill_src) begin
                         pwc_we = 1'h1;
@@ -362,12 +362,20 @@ always @(*) begin
                 end
             end
         end
-        FLUSH: begin
+        RECOV: begin
+            if (t == 1'h1) begin
+                nxt_status = RECOV;
+            end
+            else begin
+                nxt_status = IDLE;
+            end
+        end
+        default: begin
             // 请求 i_mmu, ready 时 flush 并进入 IDLE
             s_wait = 1'h1;
             i_mmu_request_flush = 1'h1;
             if (i_mmu_respond_ready) begin
-                nxt_status = IDLE;
+                nxt_status = RECOV;
                 d_core_respond_flush = 1'h1;
                 d_core_respond_valid = 1'h1;
                 flush = 1'h1;
@@ -376,7 +384,6 @@ always @(*) begin
                 nxt_status = FLUSH;
             end
         end
-        default: ;
     endcase
 end
 

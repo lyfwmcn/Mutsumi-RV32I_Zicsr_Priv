@@ -54,9 +54,9 @@ module d_translate (
 
 // #region TLB, TLB-tag
 (* ram_style = "distributed" *)
-reg [31:0] tlb0    [15:0];
+reg [31:0] tlb0     [15:0];
 (* ram_style = "distributed" *)
-reg [31:0] tlb1    [15:0];
+reg [31:0] tlb1     [15:0];
 (* ram_style = "distributed" *)
 reg [25:0] tlb_tag0 [15:0];
 (* ram_style = "distributed" *)
@@ -66,7 +66,7 @@ reg [15:0] tlb_valid0;
 (* ram_style = "registers" *)
 reg [15:0] tlb_valid1;
 (* ram_style = "registers" *)
-reg [15:0] tlb_last_index;
+reg [15:0] tlb_lru;
 
 wire [31:0] tlb_out0     = tlb0[vaddr[13:10]];
 wire [31:0] tlb_out1     = tlb1[vaddr[13:10]];
@@ -77,7 +77,7 @@ always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
         tlb_valid0 <= 16'h0;
         tlb_valid1 <= 16'h0;
-        tlb_last_index <= 16'h0;
+        tlb_lru    <= 16'h0;
     end
     else if (flush) begin
         if (f_by_va) begin
@@ -96,42 +96,38 @@ always @(posedge clk or negedge rst_n) begin
     else if (tlb_we) begin
         if (!tlb_valid0[tlb_waddr]) begin
             tlb_valid0[tlb_waddr] <= 1'h1;
-            tlb_last_index[tlb_waddr] <= 1'h0;
         end
         else if (!tlb_valid1[tlb_waddr]) begin
             tlb_valid1[tlb_waddr] <= 1'h1;
-            tlb_last_index[tlb_waddr] <= 1'h1;
         end
-        else if (tlb_last_index[tlb_waddr]) begin
+        else if (tlb_lru[tlb_waddr]) begin
             tlb_valid0[tlb_waddr] <= 1'h1;
-            tlb_last_index[tlb_waddr] <= 1'h0;
         end
         else begin
             tlb_valid1[tlb_waddr] <= 1'h1;
-            tlb_last_index[tlb_waddr] <= 1'h1;
         end
     end
     else if (s2_tlb_used) begin
-        tlb_last_index[s2_tlb_addr] <= s2_tlb_index;
+        tlb_lru[s2_tlb_addr] <= s2_tlb_index;
     end
 end
 
 always @(posedge clk) begin
     if (tlb_we) begin
         if (!tlb_valid0[tlb_waddr]) begin
-            tlb0[tlb_waddr] <= tlb_in;
+            tlb0[tlb_waddr]     <= tlb_in;
             tlb_tag0[tlb_waddr] <= tlb_tag_in;
         end
         else if (!tlb_valid1[tlb_waddr]) begin
-            tlb1[tlb_waddr] <= tlb_in;
+            tlb1[tlb_waddr]     <= tlb_in;
             tlb_tag1[tlb_waddr] <= tlb_tag_in;
         end
-        else if (tlb_last_index[tlb_waddr]) begin
-            tlb0[tlb_waddr] <= tlb_in;
+        else if (tlb_lru[tlb_waddr]) begin
+            tlb0[tlb_waddr]     <= tlb_in;
             tlb_tag0[tlb_waddr] <= tlb_tag_in;
         end
         else begin
-            tlb1[tlb_waddr] <= tlb_in;
+            tlb1[tlb_waddr]     <= tlb_in;
             tlb_tag1[tlb_waddr] <= tlb_tag_in;
         end
     end
@@ -152,7 +148,7 @@ reg [3:0]  pwc_valid0;
 (* ram_style = "registers" *)
 reg [3:0]  pwc_valid1;
 (* ram_style = "registers" *)
-reg [3:0]  pwc_last_index;
+reg [3:0]  pwc_lru;
 
 wire [31:0] pwc_out0     = pwc0[vaddr[21:20]];
 wire [31:0] pwc_out1     = pwc1[vaddr[21:20]];
@@ -163,7 +159,7 @@ always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
         pwc_valid0 <= 4'h0;
         pwc_valid1 <= 4'h0;
-        pwc_last_index <= 4'h0;
+        pwc_lru    <= 4'h0;
     end
     else if (flush) begin
         if (f_by_va) begin
@@ -182,42 +178,38 @@ always @(posedge clk or negedge rst_n) begin
     else if (pwc_we) begin
         if (!pwc_valid0[pwc_waddr]) begin
             pwc_valid0[pwc_waddr] <= 1'h1;
-            pwc_last_index[pwc_waddr] <= 1'h0;
         end
         else if (!pwc_valid1[pwc_waddr]) begin
             pwc_valid1[pwc_waddr] <= 1'h1;
-            pwc_last_index[pwc_waddr] <= 1'h1;
         end
-        else if (pwc_last_index[pwc_waddr]) begin
+        else if (pwc_lru[pwc_waddr]) begin
             pwc_valid0[pwc_waddr] <= 1'h1;
-            pwc_last_index[pwc_waddr] <= 1'h0;
         end
         else begin
             pwc_valid1[pwc_waddr] <= 1'h1;
-            pwc_last_index[pwc_waddr] <= 1'h1;
         end
     end
     else if (s2_pwc_used) begin
-        pwc_last_index[s2_pwc_addr] <= s2_pwc_index;
+        pwc_lru[s2_pwc_addr] <= s2_pwc_index;
     end
 end
 
 always @(posedge clk) begin
     if (pwc_we) begin
         if (!pwc_valid0[pwc_waddr]) begin
-            pwc0[pwc_waddr] <= pwc_in;
+            pwc0[pwc_waddr]     <= pwc_in;
             pwc_tag0[pwc_waddr] <= pwc_tag_in;
         end
         else if (!pwc_valid1[pwc_waddr]) begin
-            pwc1[pwc_waddr] <= pwc_in;
+            pwc1[pwc_waddr]     <= pwc_in;
             pwc_tag1[pwc_waddr] <= pwc_tag_in;
         end
-        else if (pwc_last_index[pwc_waddr]) begin
-            pwc0[pwc_waddr] <= pwc_in;
+        else if (pwc_lru[pwc_waddr]) begin
+            pwc0[pwc_waddr]     <= pwc_in;
             pwc_tag0[pwc_waddr] <= pwc_tag_in;
         end
         else begin
-            pwc1[pwc_waddr] <= pwc_in;
+            pwc1[pwc_waddr]     <= pwc_in;
             pwc_tag1[pwc_waddr] <= pwc_tag_in;
         end
     end
@@ -292,8 +284,8 @@ function automatic pwc_npte_judge;
     begin
         pwc_npte_judge = pwc_out[0] &&
                          !(pwc_out[1] || pwc_out[2] ||
-                           pwc_out[3] || pwc_out[4] ||
-                           pwc_out[6] || pwc_out[7]);
+                         pwc_out[3] || pwc_out[4] ||
+                         pwc_out[6] || pwc_out[7]);
     end
 endfunction
 wire pwc_npte0 = pwc_npte_judge(pwc_out0);

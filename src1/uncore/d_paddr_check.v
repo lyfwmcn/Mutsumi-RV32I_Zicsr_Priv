@@ -1,8 +1,6 @@
 `timescale 1ns / 1ns
 
 module d_paddr_check (
-    input              clk,
-
     input      [1:0]   privilege,
     input      [31:0]  pmpaddr0,
     input      [31:0]  pmpaddr1,

@@ -73,6 +73,7 @@ core u_core (
 
 d_cache u_d_cache (
     .clk                    (clk),
+    .rst_n                  (rst_n),
 
     .d_mmu_request_op       (),
     .d_mmu_request_sel      (),
