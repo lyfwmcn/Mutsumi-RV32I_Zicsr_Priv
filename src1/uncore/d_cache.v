@@ -371,7 +371,7 @@ assign sel[2]   = {4'h0, s2_sel, 8'h0};
 assign sel[3]   = {s2_sel, 12'h0};
 always @(*) begin
     case (ram_src)
-        2'h0:begin
+        2'h0: begin
             d_ram_request_op = s2_op[0];
             d_ram_request_sel = sel[s2_paddr[1:0]];
             d_ram_request_addr = s2_paddr;

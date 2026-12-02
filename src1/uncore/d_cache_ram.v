@@ -32,17 +32,17 @@ module d_cache_ram (
     input      [7:0]   used_addr
 );
 
-wire [127:0] d_cache_out [3:0];
-assign cache_out0 = d_cache_out[0];
-assign cache_out1 = d_cache_out[1];
-assign cache_out2 = d_cache_out[2];
-assign cache_out3 = d_cache_out[3];
+wire [127:0] cache_out [3:0];
+assign cache_out0 = cache_out[0];
+assign cache_out1 = cache_out[1];
+assign cache_out2 = cache_out[2];
+assign cache_out3 = cache_out[3];
 
-wire [23:0] tag_out_out [3:0];
-assign tag_out0 = tag_out_out[0];
-assign tag_out1 = tag_out_out[1];
-assign tag_out2 = tag_out_out[2];
-assign tag_out3 = tag_out_out[3];
+wire [23:0] tag_out [3:0];
+assign tag_out0 = tag_out[0];
+assign tag_out1 = tag_out[1];
+assign tag_out2 = tag_out[2];
+assign tag_out3 = tag_out[3];
 
 genvar g_i, g_j;
 generate
@@ -84,7 +84,7 @@ generate
                 tag_mem[waddr] <= tag_in;
             end
         end
-        assign tag_out_out[g_i] = q;
+        assign tag_out[g_i] = q;
 
         for (g_j = 0; g_j < 4; g_j = g_j + 1) begin : g_word
             (* ram_style = "block" *)
@@ -98,7 +98,7 @@ generate
                     cache_mem[waddr] <= cache_in;
                 end
             end
-            assign d_cache_out[g_i][{g_j[1:0], 5'h0} +: 32] = q;
+            assign cache_out[g_i][{g_j[1:0], 5'h0} +: 32] = q;
         end
 
     end

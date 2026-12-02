@@ -21,7 +21,7 @@ function automatic [1:0] pma;
     input [31:0] paddr;
     begin
         pma = paddr[31:24] != 8'h0 ? 2'h0 :  // 未映射区域
-              paddr[23] ? 2'h2 :             // I/D 均不可缓存区域
+              paddr[23] ? 2'h2 :             // I 未映射区域，D 均不可缓存区域
               paddr[22:10] == 13'h0 ? 2'h3 : // I 可缓存，D 不可缓存区域
               2'h1;                          // I/D 均可缓存区域
     end

@@ -90,6 +90,7 @@ d_cache u_d_cache (
     .d_mmu_respond_data     (),
 
     .i_cache_respond_done   (),
+    .i_cache_request_done   (),
     .i_cache_request_flush  (),
 
     .i_mmu_request_valid    (),

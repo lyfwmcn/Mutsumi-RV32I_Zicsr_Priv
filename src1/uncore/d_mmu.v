@@ -216,23 +216,23 @@ d_paddr_check u_d_paddr_check (
     .s1_cache  (s1_cache)
 );
 
-reg d_cache_src_switch;
-reg d_cache_src; // 0: 正常读写  1: 读页表项
+reg sw_cache_src;
+reg cache_src; // 0: 正常读写  1: 读页表项
 
 always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
-        d_cache_src <= 1'h0;
+        cache_src <= 1'h0;
     end
-    else if (d_cache_src_switch) begin
-        d_cache_src <= ~d_cache_src;
+    else if (sw_cache_src) begin
+        cache_src <= ~cache_src;
     end
 end
 
-assign d_cache_request_op       = d_cache_src ? 2'h0 : d_core_request_op;
+assign d_cache_request_op       = cache_src ? 2'h0 : d_core_request_op;
 assign d_cache_request_sel      = d_core_request_sel;
-assign d_cache_request_paddr_lo = d_cache_src ? s2_paddr[9:0] : d_core_request_vaddr[9:0];
+assign d_cache_request_paddr_lo = cache_src ? s2_paddr[9:0] : d_core_request_vaddr[9:0];
 assign d_cache_request_data     = d_core_request_data;
-assign d_cache_request_paddr_hi = d_cache_src ? s2_paddr[31:10] : s1_paddr[31:10];
+assign d_cache_request_paddr_hi = cache_src ? s2_paddr[31:10] : s1_paddr[31:10];
 assign d_cache_request_cache    = s2_cache;
 
 
@@ -283,7 +283,7 @@ always @(*) begin
     tlb_we                 = 1'h0;
     pwc_we                 = 1'h0;
     flush                  = 1'h0;
-    d_cache_src_switch     = 1'h0;
+    sw_cache_src           = 1'h0;
     t_set                  = 1'h0;
     nxt_status             = IDLE;
     case (status)
@@ -300,7 +300,7 @@ always @(*) begin
                     // 下一拍开始请求 d_cache
                     nxt_status = WAIT1;
                     d_core_respond_flush = 1'h1;
-                    d_cache_src_switch = 1'h1;
+                    sw_cache_src = 1'h1;
                     s_wait = 1'h1;
                 end
                 else if (s2_a_fault || s2_p_fault) begin
@@ -346,7 +346,7 @@ always @(*) begin
                 if (d_cache_respond_valid) begin
                     t_set = 1'h1;
                     nxt_status = RECOV;
-                    d_cache_src_switch = 1'h1;
+                    sw_cache_src = 1'h1;
                     if (s2_fill_src) begin
                         pwc_we = 1'h1;
                     end
