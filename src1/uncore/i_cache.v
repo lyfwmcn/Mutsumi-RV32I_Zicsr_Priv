@@ -141,15 +141,10 @@ end
 
 
 // #region 请求 / 响应配置
-reg       valid;
-reg       flush;
 reg       cache_r_src;
 reg       we;
 reg       sw_cache_w_src;
 reg       nxt_cache_w_src;
-reg       sw_ram_src;
-reg [1:0] nxt_ram_src;
-reg       sw_res_src;
 
 
 reg cache_w_src; // 0: 正常写  1: 写回行
@@ -177,12 +172,7 @@ always @(*) begin
                 cache_we = 16'h1 << {s2_wb_index, ~t_2[2:1]};
             end
             default: begin
-                case (s2_wb_index)
-                    2'h0:    tag_we = 4'h1;
-                    2'h1:    tag_we = 4'h2;
-                    2'h2:    tag_we = 4'h4;
-                    default: tag_we = 4'h8;
-                endcase
+                tag_we = 4'hf;
                 cache_we = 16'h0;
             end
         endcase
@@ -259,28 +249,7 @@ i_cache_judge u_i_cache_judge (
     .cache_out (s1_cache_out)
 );
 
-reg [1:0] ram_src; // 0: 非缓存读写  1: 写回  2: 读回
-always @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-        ram_src <= 2'h0;
-    end
-    else if (sw_ram_src) begin
-        ram_src <= nxt_ram_src;
-    end
-end
-
-assign i_ram_request_addr = s2_paddr;
-
-reg res_src;
-always @(posedge clk or negedge rst_n) begin
-    if (!rst_n) begin
-        res_src <= 1'h0;
-    end
-    else if (sw_res_src) begin
-        res_src <= ~res_src;
-    end
-end
-
+assign i_ram_request_addr = {s2_paddr[31:2], 2'h0};
 assign i_mmu_respond_data = s2_cache_out;
 // #endregion
 
@@ -320,15 +289,10 @@ always @(*) begin
     t_1_set               = 1'h0;
     t_2_set               = 1'h0;
     t_3_add               = 1'h0;
-    valid                 = 1'h0;
-    flush                 = 1'h0;
     cache_r_src           = 1'h0;
     we                    = 1'h0;
     sw_cache_w_src        = 1'h0;
     nxt_cache_w_src       = 1'h0;
-    sw_ram_src            = 1'h0;
-    nxt_ram_src           = 2'h0;
-    sw_res_src            = 1'h0;
     nxt_status            = IDLE;
     case (status)
         IDLE: begin
@@ -338,22 +302,19 @@ always @(*) begin
                 sw_cache_w_src = 1'h1;
                 nxt_cache_w_src = 1'h1;
                 s2_wait = 1'h1;
-                t_3_add = 1'h1;
             end
             else if (s2_valid) begin
                 if (s2_hit) begin
                     // 缓存读写
                     nxt_status = IDLE;
-                    valid = 1'h1;
+                    i_mmu_respond_valid = 1'h1;
                 end
                 else begin
                     // 读行
                     nxt_status = C_SEND;
-                    flush = 1'h1;
+                    i_mmu_respond_flush = 1'h1;
                     s2_wait = 1'h1;
                     cache_r_src = 1'h1;
-                    sw_ram_src = 1'h1;
-                    nxt_ram_src = 2'h1;
                 end
             end
             else begin
@@ -421,6 +382,8 @@ always @(*) begin
             d_cache_respond_done = 1'h1;
             if (d_cache_request_done) begin
                 nxt_status = RECOV;
+                sw_cache_w_src = 1'h1;
+                nxt_cache_w_src = 1'h0;
             end
             else begin
                 nxt_status = F_DONE;
