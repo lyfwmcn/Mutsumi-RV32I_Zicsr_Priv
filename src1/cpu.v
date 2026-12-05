@@ -46,29 +46,28 @@ core u_core (
     .pmpcfg0              (),
     .satp                 (),
 
+    .d_mmu_request_busy   (),
     .d_mmu_request_op     (),
-    .d_mmu_request_f_by_va(),
     .d_mmu_request_sel    (),
     .d_mmu_request_vaddr  (),
     .d_mmu_request_data   (),
-    .d_mmu_request_busy   (),
 
-    .i_mmu_request_vaddr  (),
-    .i_mmu_request_busy   (),
-
-    .d_mmu_request_valid  (),
     .d_mmu_respond_valid  (),
     .d_mmu_respond_flush  (),
     .d_mmu_respond_a_fault(),
     .d_mmu_respond_p_fault(),
     .d_mmu_respond_data   (),
+    .d_mmu_request_valid  (),
 
-    .i_mmu_request_valid  (),
+    .i_mmu_request_busy   (),
+    .i_mmu_request_vaddr  (),
+
     .i_mmu_respond_valid  (),
     .i_mmu_respond_flush  (),
     .i_mmu_respond_a_fault(),
     .i_mmu_respond_p_fault(),
-    .i_mmu_respond_data   ()
+    .i_mmu_respond_data   (),
+    .i_mmu_request_valid  ()
 );
 
 d_cache u_d_cache (
@@ -110,6 +109,7 @@ d_cache u_d_cache (
 
 i_cache u_i_cache (
     .clk                   (clk),
+    .rst_n                 (rst_n),
 
     .i_mmu_request_paddr_lo(),
     .i_mmu_request_busy    (),
@@ -122,6 +122,7 @@ i_cache u_i_cache (
     .i_mmu_respond_data    (),
 
     .d_cache_request_flush (),
+    .d_cache_request_done  (),
     .d_cache_respond_done  (),
 
     .i_ram_request_busy    (i_ram_request_busy),
@@ -148,7 +149,6 @@ d_mmu u_d_mmu (
     .satp                    (),
 
     .d_core_request_op       (),
-    .d_core_request_f_by_va  (),
     .d_core_request_sel      (),
     .d_core_request_vaddr    (),
     .d_core_request_data     (),
@@ -185,10 +185,6 @@ i_mmu u_i_mmu (
     .clk                     (clk),
     .rst_n                   (rst_n),
 
-    .MPRV                    (),
-    .MXR                     (),
-    .SUM                     (),
-    .MPP                     (),
     .privilege               (),
     .pmpaddr0                (),
     .pmpaddr1                (),

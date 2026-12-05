@@ -2,8 +2,7 @@
 
 /**
  * 接口说明：
- * d_core_request_op:      0: R  1: W  2: fence.i  3: sfence.vma
- * d_core_request_f_by_va: (S   valid) vaddr 是否有效
+ * d_core_request_op:      0/4: R  1/5: W  2/6: fence.i  3: sfence.vma 7: sfence.vma rs2
  * d_core_request_sel:     (W   valid) 字节使能
  * d_core_request_vaddr:   (RWS valid) vaddr[31:2]
  * d_core_request_data:    (W   valid) 写入数据
@@ -29,8 +28,7 @@ module d_mmu (
     input      [31:0]  satp,
 
     // 第一周期
-    input      [1:0]   d_core_request_op,
-    input              d_core_request_f_by_va,
+    input      [2:0]   d_core_request_op,
     input      [3:0]   d_core_request_sel,
     input      [29:0]  d_core_request_vaddr,
     input      [31:0]  d_core_request_data,
@@ -129,8 +127,8 @@ always @(posedge clk) begin
         s1_p_fault   <= s0_p_fault;
         s1_paddr     <= s0_paddr;
 
-        s1_f_by_va   <= d_core_request_f_by_va;
-        s1_op        <= d_core_request_op;
+        s1_f_by_va   <= d_core_request_op[2];
+        s1_op        <= d_core_request_op[1:0];
         s1_vaddr     <= d_core_request_vaddr;
 
         s2_tlb_used  <= s1_op[1] ? 1'h0 : s1_tlb_used;
@@ -228,7 +226,7 @@ always @(posedge clk or negedge rst_n) begin
     end
 end
 
-assign d_cache_request_op       = cache_src ? 2'h0 : d_core_request_op;
+assign d_cache_request_op       = cache_src ? 2'h0 : d_core_request_op[1:0];
 assign d_cache_request_sel      = d_core_request_sel;
 assign d_cache_request_paddr_lo = cache_src ? s2_paddr[9:0] : d_core_request_vaddr[9:0];
 assign d_cache_request_data     = d_core_request_data;
